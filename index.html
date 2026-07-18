@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- The single most important line for responsive design: without it, mobile
+     browsers render at a fake 980px "desktop" width and then shrink the whole
+     page to fit — nothing you build below would matter without this. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Current — A Fluid Studio</title>
+<style>
+  :root{
+    --ink:#0F2438;
+    --deep:#1C4E80;
+    --azure:#2E9CCA;
+    --foam:#EAF4F4;
+    --sand:#E9DFC9;
+    --coral:#E8734A;
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', system-ui, sans-serif;
+    --font-mono:'JetBrains Mono', 'Courier New', monospace;
+    --gap: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  *{ box-sizing:border-box; }
+
+  html{
+    scroll-behavior:smooth;
+  }
+
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background:var(--foam);
+    color:var(--ink);
+    line-height:1.6;
+  }
+
+  img{ max-width:100%; display:block; }
+
+  a{ color:inherit; }
+
+  /* visible keyboard focus everywhere — accessibility floor, not optional */
+  :focus-visible{
+    outline:3px solid var(--coral);
+    outline-offset:3px;
+  }
+
+  .skip-link{
+    position:absolute;
+    left:-999px;
+    top:auto;
+    background:var(--ink);
+    color:#fff;
+    padding:.75rem 1rem;
+    z-index:100;
+    border-radius:0 0 6px 0;
+  }
+  .skip-link:focus{ left:0; top:0; }
+
+  /* ============ MOBILE-FIRST BASE (this is the default, no query needed) ============ */
+
+  .wrap{
+    width:100%;
+    max-width:1200px;
+    margin-inline:auto;
+    padding-inline: clamp(1.25rem, 5vw, 3rem);
+  }
+
+  /* ---- Header / Nav ---- */
+  header{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:rgba(234,244,244,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(15,36,56,0.08);
+  }
+
+  .nav-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-block:.9rem;
+  }
+
+  .logo{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1.3rem;
+    text-decoration:none;
+    display:flex;
+    align-items:center;
+    gap:.5rem;
+  }
+  .logo .dot{
+    width:.55em; height:.55em; border-radius:50%;
+    background:var(--azure);
+    display:inline-block;
+  }
+
+  /* Hamburger trigger — a real 44x44px touch target, no smaller */
+  .menu-btn{
+    width:44px; height:44px;
+    display:flex; align-items:center; justify-content:center;
+    background:none; border:1px solid var(--ink);
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .menu-btn svg{ width:20px; height:20px; }
+
+  /* Native Popover API nav panel — no JS required for open/close/backdrop */
+  #mobile-nav{
+    border:none;
+    margin:0;
+    inset:unset;
+    top:0; right:0;
+    height:100dvh;
+    width:min(78vw, 320px);
+    background:var(--ink);
+    color:var(--foam);
+    padding:1.5rem;
+    display:flex;
+    flex-direction:column;
+    gap:.25rem;
+  }
+  #mobile-nav::backdrop{
+    background:rgba(15,36,56,0.45);
+  }
+  #mobile-nav a{
+    text-decoration:none;
+    font-family:var(--font-mono);
+    font-size:1rem;
+    padding: .9rem .25rem;
+    min-height:44px;
+    display:flex; align-items:center;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .close-nav{
+    align-self:flex-end;
+    width:44px; height:44px;
+    background:none; border:1px solid var(--foam); color:var(--foam);
+    border-radius:8px; margin-bottom:1rem; cursor:pointer;
+  }
+
+  .desktop-links{ display:none; } /* revealed at the tablet breakpoint */
+
+  /* ---- Hero ---- */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    padding-block: clamp(3rem, 10vw, 6rem);
+  }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:.8rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--deep);
+    display:inline-flex;
+    align-items:center;
+    gap:.5rem;
+    padding:.35rem .7rem;
+    border:1px solid var(--deep);
+    border-radius:999px;
+  }
+
+  #breakpoint-label{ font-weight:700; color:var(--coral); }
+
+  h1{
+    font-family:var(--font-display);
+    /* Fluid typography: scales continuously with viewport instead of
+       jumping between fixed sizes at each breakpoint */
+    font-size: clamp(2.2rem, 6vw + 1rem, 5rem);
+    line-height:1.03;
+    margin: .6em 0 .4em;
+    max-width:14ch;
+  }
+
+  .hero p.lede{
+    font-size: clamp(1rem, 1.5vw + 0.7rem, 1.3rem);
+    max-width:52ch;
+    color:#2c3e4d;
+  }
+
+  .hero-wave{
+    position:absolute;
+    inset:auto 0 0 0;
+    width:100%;
+    height:auto;
+    z-index:-1;
+    opacity:.5;
+  }
+
+  .cta-row{
+    display:flex;
+    flex-direction:column;
+    gap:.9rem;
+    margin-top:2rem;
+  }
+  .btn{
+    min-height:48px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:.8rem 1.4rem;
+    border-radius:8px;
+    font-family:var(--font-mono);
+    font-size:.95rem;
+    text-decoration:none;
+    border:2px solid var(--ink);
+  }
+  .btn.primary{ background:var(--coral); border-color:var(--coral); color:#fff; }
+  .btn.ghost{ background:transparent; }
+
+  /* ---- Section shell ---- */
+  section{ padding-block: clamp(2.5rem, 6vw, 5rem); }
+  .section-head{ max-width:60ch; margin-bottom:2rem; }
+  .section-head .eyebrow{ margin-bottom:.75rem; }
+  h2{
+    font-family:var(--font-display);
+    font-size:clamp(1.6rem, 3vw + 1rem, 2.6rem);
+    margin:.2em 0;
+  }
+
+  /* ---- Work: CSS Grid for the macro layout ---- */
+  .grid-work{
+    display:grid;
+    grid-template-columns: 1fr; /* mobile: one column, stacked */
+    gap: var(--gap);
+  }
+
+  .card{
+    background:#fff;
+    border-radius:14px;
+    overflow:hidden;
+    border:1px solid rgba(15,36,56,0.08);
+    /* Flexbox handles the *inside* of each card — the micro layout */
+    display:flex;
+    flex-direction:column;
+  }
+  .card-media{
+    aspect-ratio:4/3;
+    background:linear-gradient(135deg,var(--azure),var(--deep));
+  }
+  .card-body{
+    padding:1.25rem;
+    display:flex;
+    flex-direction:column;
+    gap:.5rem;
+    flex:1;
+  }
+  .card-tag{
+    font-family:var(--font-mono);
+    font-size:.75rem;
+    color:var(--deep);
+    text-transform:uppercase;
+    letter-spacing:.05em;
+  }
+  .card h3{ margin:0; font-family:var(--font-display); font-size:1.25rem; }
+  .card p{ margin:0; color:#445; font-size:.95rem; flex:1; }
+
+  /* ---- Process: Flexbox row that wraps ---- */
+  .process{
+    display:flex;
+    flex-direction:column;
+    gap:var(--gap);
+  }
+  .step{
+    flex:1;
+    display:flex;
+    gap:1rem;
+    align-items:flex-start;
+  }
+  .step-index{
+    font-family:var(--font-mono);
+    font-size:.85rem;
+    color:var(--azure);
+    border:1px solid var(--azure);
+    border-radius:50%;
+    width:32px; height:32px;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---- Footer ---- */
+  footer{
+    background:var(--ink);
+    color:var(--foam);
+  }
+  .footer-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:2rem;
+    padding-block:3rem;
+  }
+  footer h3{ font-family:var(--font-display); font-size:1.4rem; margin-top:0; }
+  footer a{ text-decoration:none; }
+  .footer-links{
+    display:flex; flex-direction:column; gap:.6rem;
+    font-family:var(--font-mono); font-size:.9rem;
+  }
+  .footer-bottom{
+    border-top:1px solid rgba(255,255,255,0.12);
+    padding-block:1.25rem;
+    font-family:var(--font-mono);
+    font-size:.75rem;
+    display:flex;
+    flex-direction:column;
+    gap:.5rem;
+  }
+
+  /* ============ BREAKPOINT 1 — small tablets / large phones (480px) ============
+     First bridge: give the hero CTAs room to sit side by side. */
+  @media (min-width: 480px){
+    .cta-row{ flex-direction:row; }
+    .footer-bottom{ flex-direction:row; justify-content:space-between; }
+  }
+
+  /* ============ BREAKPOINT 2 — tablets (768px) ============
+     This is where navigation, the work grid, and the process steps
+     graduate from stacked mobile patterns to multi-column layouts. */
+  @media (min-width: 768px){
+    .menu-btn{ display:none; }
+    .desktop-links{
+      display:flex;
+      gap:2rem;
+      font-family:var(--font-mono);
+      font-size:.9rem;
+    }
+    .desktop-links a{ text-decoration:none; padding:.5rem 0; }
+
+    .grid-work{
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .process{ flex-direction:row; }
+
+    .footer-grid{
+      grid-template-columns: 1.2fr 1fr 1fr;
+    }
+  }
+
+  /* ============ BREAKPOINT 3 — desktop (1024px) ============
+     More horizontal space, so the work grid grows a third column and
+     the hero gets a two-column split instead of one centered block. */
+  @media (min-width: 1024px){
+    .grid-work{
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .hero-inner{
+      display:grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap:3rem;
+      align-items:center;
+    }
+    h1{ max-width:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap nav-row">
+    <a class="logo" href="#main"><span class="dot"></span>Current</a>
+
+    <nav class="desktop-links" aria-label="Primary">
+      <a href="#work">Work</a>
+      <a href="#process">Process</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <!-- Native HTML Popover API: opens/closes/handles backdrop with zero JS -->
+    <button class="menu-btn" popovertarget="mobile-nav" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</header>
+
+
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <span class="eyebrow">viewport: <span id="breakpoint-label">mobile</span> · <span id="width-label">0px</span></span>
+        <h1>Content poured, never forced.</h1>
+        <p class="lede">Current is a small studio that builds interfaces the way water finds its container — same substance, whatever shape the screen demands. Resize this window and watch the layout below rearrange itself, live.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#work">See the work</a>
+          <a class="btn ghost" href="#contact">Start a project</a>
+        </div>
+      </div>
+      <div aria-hidden="true">
+        <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+          <path d="M20 220 C 100 180, 140 260, 220 200 S 340 150, 380 200 L 380 280 L 20 280 Z" fill="var(--azure)" opacity="0.35"/>
+          <path d="M20 240 C 90 210, 160 270, 230 230 S 330 190, 380 230 L 380 280 L 20 280 Z" fill="var(--deep)" opacity="0.55"/>
+        </svg>
+      </div>
+    </div>
+    <svg class="hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,64 C240,120 480,0 720,32 C960,64 1200,120 1440,64 L1440,120 L0,120 Z" fill="var(--sand)"/>
+    </svg>
+  </section>
+
+  <section id="work">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Selected work</span>
+        <h2>Three sizes, one design</h2>
+      </div>
+      <div class="grid-work">
+        <article class="card">
+          <div class="card-media"></div>
+          <div class="card-body">
+            <span class="card-tag">Retail</span>
+            <h3>Tidewater Market</h3>
+            <p>A grocery storefront rebuilt mobile-first, with a fluid type scale so headlines never wrap awkwardly.</p>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-media"></div>
+          <div class="card-body">
+            <span class="card-tag">Media</span>
+            <h3>Basin Journal</h3>
+            <p>A reading experience that uses CSS Grid for the page skeleton and Flexbox inside every article card.</p>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-media"></div>
+          <div class="card-body">
+            <span class="card-tag">SaaS</span>
+            <h3>Delta Analytics</h3>
+            <p>Dashboard components sized in rem and %, so the whole product respects a reader's zoom settings.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="process">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">How we build</span>
+        <h2>Design for content breakage, not device models</h2>
+      </div>
+      <div class="process">
+        <div class="step">
+          <span class="step-index">1</span>
+          <p>Start with the narrowest screen and the base styles. Everything above is an enhancement, not a fallback.</p>
+        </div>
+        <div class="step">
+          <span class="step-index">2</span>
+          <p>Add a breakpoint only where the content itself starts to look cramped or sparse — never at a fixed device width.</p>
+        </div>
+        <div class="step">
+          <span class="step-index">3</span>
+          <p>Use Grid for the room, Flexbox for the furniture inside it. Keep touch targets at 44px and let people zoom.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="contact">
+  <div class="wrap footer-grid">
+    <div>
+      <h3>Current</h3>
+      <p style="color:#c9d6df;max-width:38ch;">A studio for interfaces that adapt, not just resize.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#work">Work</a>
+      <a href="#process">Process</a>
+    </div>
+    <div class="footer-links">
+      <a href="mailto:hello@current.studio">hello@current.studio</a>
+      <a href="tel:+910000000000">+91 00000 00000</a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 Current Studio</span>
+    <span>Built mobile-first · breakpoints at 480 / 768 / 1024</span>
+  </div>
+</footer>
+
+<script>
+  // Live breakpoint readout — purely a teaching aid for this exercise,
+  // not required for the responsive behavior itself (that's all CSS above).
+  const label = document.getElementById('breakpoint-label');
+  const widthLabel = document.getElementById('width-label');
+  const mqTablet = window.matchMedia('(min-width: 768px)');
+  const mqDesktop = window.matchMedia('(min-width: 1024px)');
+
+  function updateLabel(){
+    widthLabel.textContent = window.innerWidth + 'px';
+    if (mqDesktop.matches) label.textContent = 'desktop';
+    else if (mqTablet.matches) label.textContent = 'tablet';
+    else label.textContent = 'mobile';
+  }
+  window.addEventListener('resize', updateLabel);
+  updateLabel();
+</script>
+
+</body>
+</html>
